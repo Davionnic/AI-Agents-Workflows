@@ -72,7 +72,7 @@ streamlit run app.py
 **CLI:**
 
 ```bash
-python -m agentic_rag.main "What is DSPy?" knowledge/sample.pdf
+python -m agentic_rag.main "What is DSPy?" knowledge/sample.md
 ```
 
 ## Project structure
