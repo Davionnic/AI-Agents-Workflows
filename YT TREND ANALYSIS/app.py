@@ -11,7 +11,6 @@ import yaml
 from crewai import Agent, Crew, LLM, Process, Task
 from crewai_tools import FileReadTool
 from dotenv import load_dotenv
-from tqdm import tqdm
 
 import brightdata_scrapper
 importlib.reload(brightdata_scrapper)

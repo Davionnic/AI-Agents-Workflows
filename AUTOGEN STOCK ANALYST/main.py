@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import sys
 from datetime import datetime
-from pathlib import Path
 
 from stock_analyst.team import CODING_DIR, run_analysis
 
