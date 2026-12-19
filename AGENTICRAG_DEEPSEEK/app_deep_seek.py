@@ -168,8 +168,15 @@ if prompt:
     with st.chat_message("user"):
         st.markdown(prompt)
 
-    if st.session_state.crew is None:
-        st.session_state.crew = create_agents_and_tasks(st.session_state.pdf_tool)
+    # Rebuild the crew when the indexed PDF changes (or is added after the
+    # first question), so the retriever gets the current document tool.
+    pdf_tool = st.session_state.pdf_tool
+    if (
+        st.session_state.crew is None
+        or st.session_state.get("crew_pdf_tool") is not pdf_tool
+    ):
+        st.session_state.crew = create_agents_and_tasks(pdf_tool)
+        st.session_state.crew_pdf_tool = pdf_tool
 
     with st.chat_message("assistant"):
         message_placeholder = st.empty()
