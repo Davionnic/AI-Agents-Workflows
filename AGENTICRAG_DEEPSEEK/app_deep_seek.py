@@ -1,5 +1,6 @@
+import hashlib
 import streamlit as st
-import os 
+import os
 import tempfile
 import gc
 import base64
@@ -129,7 +130,10 @@ with st.sidebar:
     uploaded_file = st.file_uploader("Choose a PDF file", type=["pdf"])
 
     if uploaded_file is not None:
-        if st.session_state.pdf_tool is None:
+        file_bytes = uploaded_file.getvalue()
+        file_key = hashlib.sha256(file_bytes).hexdigest()
+        # Re-index when a different PDF is uploaded, not only on the first upload.
+        if st.session_state.pdf_tool is None or st.session_state.get("pdf_file_key") != file_key:
             with tempfile.TemporaryDirectory() as temp_dir:
                 temp_file_path = os.path.join(temp_dir, uploaded_file.name)
                 with open(temp_file_path, "wb") as f:
@@ -139,10 +143,11 @@ with st.sidebar:
                     st.session_state.pdf_tool = DocumentSearchTool(
                         file_path=temp_file_path
                     )
+                st.session_state.pdf_file_key = file_key
 
             st.success("PDF indexed! Ready to chat.")
 
-        display_pdf(uploaded_file.getvalue(), uploaded_file.name)
+        display_pdf(file_bytes, uploaded_file.name)
 
     st.button("Clear Chat", on_click=reset_chat)
 
