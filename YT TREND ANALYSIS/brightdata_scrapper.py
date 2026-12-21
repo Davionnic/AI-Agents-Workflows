@@ -140,18 +140,29 @@ def get_output(api_key: str, snapshot_id: str, format: str = "json") -> list:
     if isinstance(data, dict):
         return [data]
     if isinstance(data, str):
-        return [json.loads(line) for line in data.strip().split("\n") if line.strip()]
+        items = []
+        for line in data.strip().split("\n"):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                items.append(json.loads(line))
+            except json.JSONDecodeError as exc:
+                raise BrightDataError(f"Malformed NDJSON line in snapshot output: {exc}") from exc
+        return items
     return []
 
 
 def normalize_videos(scraped: list) -> list:
     if not scraped:
         return []
-    if isinstance(scraped[0], dict):
-        return scraped
-    if isinstance(scraped[0], list):
-        return scraped[0]
-    return scraped
+    result = []
+    for item in scraped:
+        if isinstance(item, list):
+            result.extend(item)
+        else:
+            result.append(item)
+    return result
 
 
 def wait_for_snapshot(
