@@ -5,10 +5,12 @@ from crewai_tools import FirecrawlSearchTool, SerperDevTool
 
 
 def create_web_search_tool(provider: Optional[str] = None):
-    """Return a web search tool based on configured provider."""
-    selected = (provider or os.getenv("WEB_SEARCH_PROVIDER", "firecrawl")).lower()
+    """Return a web search tool based on configured provider ('firecrawl' or 'serper')."""
+    selected = (provider or os.getenv("WEB_SEARCH_PROVIDER", "firecrawl")).strip().lower()
 
     if selected == "serper":
         return SerperDevTool()
+    if selected == "firecrawl":
+        return FirecrawlSearchTool()
 
-    return FirecrawlSearchTool()
+    raise ValueError(f"Unsupported web search provider: {selected!r}. Use 'firecrawl' or 'serper'.")
