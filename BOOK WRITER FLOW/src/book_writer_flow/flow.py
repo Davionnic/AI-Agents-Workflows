@@ -85,7 +85,14 @@ class BookFlow:
     def run(self, demo: bool = False) -> str:
         load_dotenv(ROOT / ".env")
         if demo:
-            self.state.outline = Outline(total_chapters=2, titles=[f"Foundations of {self.state.topic}", f"The Future of {self.state.topic}"])
+            demo_titles = [
+                f"Foundations of {self.state.topic}",
+                f"The Future of {self.state.topic}",
+            ]
+            while len(demo_titles) < self.state.max_chapters:
+                demo_titles.append(f"Deep Dive {len(demo_titles) + 1}: {self.state.topic}")
+            titles = demo_titles[: self.state.max_chapters]
+            self.state.outline = Outline(total_chapters=len(titles), titles=titles)
             self.state.chapters = [Chapter(title=title, content=f"This is a demonstration chapter about {title.lower()}.") for title in self.state.outline.titles]
         else:
             self.state.outline = self._generate_outline()
