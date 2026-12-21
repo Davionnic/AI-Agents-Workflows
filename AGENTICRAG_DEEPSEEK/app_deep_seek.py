@@ -135,9 +135,10 @@ with st.sidebar:
         # Re-index when a different PDF is uploaded, not only on the first upload.
         if st.session_state.pdf_tool is None or st.session_state.get("pdf_file_key") != file_key:
             with tempfile.TemporaryDirectory() as temp_dir:
-                temp_file_path = os.path.join(temp_dir, uploaded_file.name)
+                safe_name = os.path.basename(uploaded_file.name.replace("\\", "/")) or "upload.pdf"
+                temp_file_path = os.path.join(temp_dir, safe_name)
                 with open(temp_file_path, "wb") as f:
-                    f.write(uploaded_file.getvalue())
+                    f.write(file_bytes)
 
                 with st.spinner("Indexing PDF... Please wait..."):
                     st.session_state.pdf_tool = DocumentSearchTool(

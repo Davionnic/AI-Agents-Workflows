@@ -34,4 +34,4 @@ class WebSearchTool(BaseTool):
             body = item.get("body", "")
             formatted += f"{i}. {title}\n{href}\n{body}\n____\n"
 
-        return formatted.rstrip("____\n")
+        return formatted.removesuffix("\n____\n")

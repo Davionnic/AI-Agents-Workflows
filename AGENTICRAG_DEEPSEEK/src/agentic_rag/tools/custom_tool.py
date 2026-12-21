@@ -45,6 +45,10 @@ class DocumentSearchTool(BaseTool):
     def _chunk_text(
         self, text: str, chunk_size: int = 1000, chunk_overlap: int = 200
     ) -> list[str]:
+        if chunk_size <= 0:
+            raise ValueError("chunk_size must be positive")
+        if chunk_overlap < 0 or chunk_overlap >= chunk_size:
+            raise ValueError("chunk_overlap must be >= 0 and < chunk_size")
         chunks = []
         start = 0
         while start < len(text):
@@ -76,4 +80,4 @@ class DocumentSearchTool(BaseTool):
         formatted = ""
         for i, doc in enumerate(documents, start=1):
             formatted += f"Document {i}:\n{doc}\n____\n"
-        return formatted.rstrip("____\n")
+        return formatted.removesuffix("\n____\n")
