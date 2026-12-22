@@ -175,7 +175,12 @@ def wait_for_snapshot(
     while time.time() < deadline:
         try:
             status = get_progress(api_key, snapshot_id)
-        except (requests.RequestException, BrightDataError):
+        except BrightDataError as exc:
+            if exc.status_code not in RETRYABLE_STATUS:
+                raise
+            time.sleep(poll_seconds)
+            continue
+        except requests.RequestException:
             time.sleep(poll_seconds)
             continue
         if not status:

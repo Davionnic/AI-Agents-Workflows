@@ -20,6 +20,28 @@ class BrightDataScrapperTests(unittest.TestCase):
             with self.assertRaisesRegex(bs.BrightDataError, "Malformed NDJSON"):
                 bs.get_output("key", "snap-1")
 
+    def test_wait_for_snapshot_reraises_non_retryable_brightdata_error(self):
+        with mock.patch.object(
+            bs, "get_progress", side_effect=bs.BrightDataError("Unauthorized", status_code=401)
+        ) as gp:
+            with self.assertRaises(bs.BrightDataError):
+                bs.wait_for_snapshot("key", "snap-1", poll_seconds=0, timeout_seconds=10)
+        self.assertEqual(gp.call_count, 1)
+
+    def test_wait_for_snapshot_retries_transient_503(self):
+        with mock.patch.object(
+            bs,
+            "get_progress",
+            side_effect=[
+                bs.BrightDataError("Service Unavailable", status_code=503),
+                {"status": "ready"},
+            ],
+        ) as gp:
+            with mock.patch.object(bs.time, "sleep"):
+                res = bs.wait_for_snapshot("key", "snap-1", poll_seconds=0, timeout_seconds=10)
+        self.assertEqual(res, {"status": "ready"})
+        self.assertEqual(gp.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()
