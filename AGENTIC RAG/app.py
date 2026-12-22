@@ -1,5 +1,6 @@
 import base64
 import gc
+import hashlib
 import os
 import sys
 import time
@@ -76,7 +77,13 @@ def display_document_preview(file_bytes: bytes, file_name: str) -> None:
 
 def save_upload(uploaded_file) -> Path:
     file_id = uuid.uuid4().hex[:8]
-    dest = UPLOAD_DIR / f"{file_id}_{uploaded_file.name}"
+    raw_name = (uploaded_file.name or "").replace("\\", "/")
+    safe_name = os.path.basename(raw_name)
+    if safe_name in {"", ".", ".."}:
+        safe_name = "upload"
+    dest = (UPLOAD_DIR / f"{file_id}_{safe_name}").resolve()
+    if dest.parent != UPLOAD_DIR.resolve():
+        raise ValueError(f"Unsafe upload filename: {uploaded_file.name!r}")
     dest.write_bytes(uploaded_file.getvalue())
     return dest
 
@@ -124,7 +131,9 @@ def main() -> None:
         )
 
         if uploaded_file is not None:
-            file_key = f"{uploaded_file.name}:{uploaded_file.size}"
+            file_bytes = uploaded_file.getvalue()
+            content_hash = hashlib.sha256(file_bytes).hexdigest()[:16]
+            file_key = f"{uploaded_file.name}:{len(file_bytes)}:{content_hash}"
             if st.session_state.uploaded_file_id != file_key:
                 with st.spinner("Indexing document..."):
                     saved_path = save_upload(uploaded_file)
