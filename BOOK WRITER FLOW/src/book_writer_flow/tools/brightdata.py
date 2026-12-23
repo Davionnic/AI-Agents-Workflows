@@ -1,4 +1,5 @@
 import os
+from urllib.parse import quote
 
 import requests
 from crewai.tools import BaseTool
@@ -18,13 +19,18 @@ class BrightDataWebSearchTool(BaseTool):
 
         host = os.getenv("BRIGHTDATA_PROXY_HOST", "brd.superproxy.io")
         port = os.getenv("BRIGHTDATA_PROXY_PORT", "33335")
-        proxy = f"http://{username}:{password}@{host}:{port}"
-        response = requests.get(
-            "https://www.google.com/search",
-            params={"q": query},
-            proxies={"http": proxy, "https": proxy},
-            headers={"User-Agent": "book-writer-flow/0.1"},
-            timeout=self.timeout,
-        )
-        response.raise_for_status()
+        safe_user = quote(username, safe="")
+        safe_pass = quote(password, safe="")
+        proxy = f"http://{safe_user}:{safe_pass}@{host}:{port}"
+        try:
+            response = requests.get(
+                "https://www.google.com/search",
+                params={"q": query},
+                proxies={"http": proxy, "https": proxy},
+                headers={"User-Agent": "book-writer-flow/0.1"},
+                timeout=self.timeout,
+            )
+            response.raise_for_status()
+        except requests.RequestException as exc:
+            return f"Web search failed: {exc}"
         return response.text[:12000]
