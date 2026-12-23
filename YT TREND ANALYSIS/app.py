@@ -1,6 +1,7 @@
 import base64
 import gc
 import os
+import re
 from pathlib import Path
 
 import importlib
@@ -114,18 +115,37 @@ def create_agents_and_tasks(transcripts: str):
     )
 
 
+def _safe_transcript_stem(raw_id) -> str:
+    text = str(raw_id or "unknown").replace("\\", "/")
+    stem = Path(text).name
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._")
+    return cleaned or "unknown"
+
+
+def _safe_timestamp(value) -> float:
+    if value is None or isinstance(value, bool):
+        return 0.0
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0
+
+
 def save_transcripts(videos: list) -> list[str]:
     TRANSCRIPTS_DIR.mkdir(exist_ok=True)
+    root = TRANSCRIPTS_DIR.resolve()
     files = []
     for video in videos:
-        video_id = video.get("shortcode") or video.get("video_id") or "unknown"
-        file_path = TRANSCRIPTS_DIR / f"{video_id}.txt"
+        video_id = _safe_transcript_stem(video.get("shortcode") or video.get("video_id") or "unknown")
+        file_path = (TRANSCRIPTS_DIR / f"{video_id}.txt").resolve()
+        if file_path.parent != root:
+            raise ValueError(f"Unsafe transcript path for video id: {video_id!r}")
         files.append(str(file_path))
         with open(file_path, "w", encoding="utf-8") as handle:
             for segment in video.get("formatted_transcript") or []:
                 text = segment.get("text", "")
-                start_time = segment.get("start_time", 0)
-                end_time = segment.get("end_time", 0)
+                start_time = _safe_timestamp(segment.get("start_time", 0))
+                end_time = _safe_timestamp(segment.get("end_time", 0))
                 handle.write(f"({start_time:.2f}-{end_time:.2f}): {text}\n")
     return files
 
