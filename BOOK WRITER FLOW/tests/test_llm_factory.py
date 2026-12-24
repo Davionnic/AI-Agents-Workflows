@@ -27,7 +27,17 @@ class LlmFactoryTests(unittest.TestCase):
         self.assertTrue(llm_cls.call_args.kwargs["model"].startswith("ollama/"))
 
         llm_cls.reset_mock()
-        with mock.patch.dict(os.environ, {"LLM_PROVIDER": "  OPENAI  "}, clear=True):
+        with mock.patch.dict(
+            os.environ,
+            {"LLM_PROVIDER": "   ", "OLLAMA_MODEL": "  ", "OLLAMA_BASE_URL": " "},
+            clear=True,
+        ):
+            mod.create_llm()
+        self.assertEqual(llm_cls.call_args.kwargs["model"], "ollama/gemma3:4b")
+        self.assertEqual(llm_cls.call_args.kwargs["base_url"], "http://localhost:11434")
+
+        llm_cls.reset_mock()
+        with mock.patch.dict(os.environ, {"LLM_PROVIDER": "  OPENAI  ", "OPENAI_MODEL": "   "}, clear=True):
             mod.create_llm()
         self.assertEqual(llm_cls.call_args.kwargs["model"], "gpt-4o-mini")
 
