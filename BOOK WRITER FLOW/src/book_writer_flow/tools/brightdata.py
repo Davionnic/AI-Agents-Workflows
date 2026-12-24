@@ -12,20 +12,23 @@ class BrightDataWebSearchTool(BaseTool):
     timeout: int = Field(default=30, exclude=True)
 
     def _run(self, query: str) -> str:
-        username = os.getenv("BRIGHTDATA_USERNAME")
-        password = os.getenv("BRIGHTDATA_PASSWORD")
+        cleaned_query = (query or "").strip()
+        if not cleaned_query:
+            return "Search query must not be blank."
+        username = (os.getenv("BRIGHTDATA_USERNAME") or "").strip()
+        password = (os.getenv("BRIGHTDATA_PASSWORD") or "").strip()
         if not username or not password:
             return "No live search credentials are configured. Use the model's existing knowledge."
 
-        host = os.getenv("BRIGHTDATA_PROXY_HOST", "brd.superproxy.io")
-        port = os.getenv("BRIGHTDATA_PROXY_PORT", "33335")
+        host = (os.getenv("BRIGHTDATA_PROXY_HOST") or "").strip() or "brd.superproxy.io"
+        port = (os.getenv("BRIGHTDATA_PROXY_PORT") or "").strip() or "33335"
         safe_user = quote(username, safe="")
         safe_pass = quote(password, safe="")
         proxy = f"http://{safe_user}:{safe_pass}@{host}:{port}"
         try:
             response = requests.get(
                 "https://www.google.com/search",
-                params={"q": query},
+                params={"q": cleaned_query},
                 proxies={"http": proxy, "https": proxy},
                 headers={"User-Agent": "book-writer-flow/0.1"},
                 timeout=self.timeout,

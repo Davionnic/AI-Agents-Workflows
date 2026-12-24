@@ -60,6 +60,39 @@ class BrightDataToolTests(unittest.TestCase):
             err_out = tool._run("hello")
         self.assertIn("Web search failed: boom", err_out)
 
+    def test_rejects_blank_query_and_strips_blank_credentials(self):
+        mod, cls = _load_tool_cls()
+        tool = cls()
+        tool.timeout = 10
+        with mock.patch.object(mod.requests, "get") as get_mock:
+            self.assertIn("blank", tool._run("   "))
+            with mock.patch.dict(
+                os.environ,
+                {"BRIGHTDATA_USERNAME": "   ", "BRIGHTDATA_PASSWORD": "pw"},
+                clear=False,
+            ):
+                self.assertIn("No live search credentials", tool._run("hello"))
+        get_mock.assert_not_called()
+
+        fake_resp = mock.Mock(text="ok")
+        fake_resp.raise_for_status = mock.Mock()
+        with mock.patch.dict(
+            os.environ,
+            {
+                "BRIGHTDATA_USERNAME": " u ",
+                "BRIGHTDATA_PASSWORD": " p ",
+                "BRIGHTDATA_PROXY_HOST": "   ",
+                "BRIGHTDATA_PROXY_PORT": " ",
+            },
+            clear=False,
+        ), mock.patch.object(mod.requests, "get", return_value=fake_resp) as get_mock:
+            self.assertEqual(tool._run("  hi  "), "ok")
+        self.assertEqual(
+            get_mock.call_args.kwargs["proxies"]["http"],
+            "http://u:p@brd.superproxy.io:33335",
+        )
+        self.assertEqual(get_mock.call_args.kwargs["params"], {"q": "hi"})
+
 
 if __name__ == "__main__":
     unittest.main()
