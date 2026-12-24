@@ -51,7 +51,7 @@ def _request(method: str, url: str, api_key: str, timeout: int, retries: int, **
                     response.status_code,
                 )
 
-            content_type = response.headers.get("content-type", "")
+            content_type = (response.headers.get("content-type") or "").strip().lower()
             if content_type.startswith("application/json"):
                 return response.json()
             return response.text
@@ -183,7 +183,7 @@ def wait_for_snapshot(
         except requests.RequestException:
             time.sleep(poll_seconds)
             continue
-        if not status:
+        if not isinstance(status, dict):
             time.sleep(poll_seconds)
             continue
         if status.get("status") in {"ready", "failed"}:

@@ -34,13 +34,21 @@ class BrightDataScrapperTests(unittest.TestCase):
             "get_progress",
             side_effect=[
                 bs.BrightDataError("Service Unavailable", status_code=503),
+                "unexpected-string",
                 {"status": "ready"},
             ],
         ) as gp:
             with mock.patch.object(bs.time, "sleep"):
                 res = bs.wait_for_snapshot("key", "snap-1", poll_seconds=0, timeout_seconds=10)
         self.assertEqual(res, {"status": "ready"})
-        self.assertEqual(gp.call_count, 2)
+        self.assertEqual(gp.call_count, 3)
+
+    def test_request_handles_case_insensitive_json_content_type(self):
+        resp = mock.Mock(status_code=200, ok=True, text='{"ok": true}')
+        resp.headers = {"content-type": " Application/JSON; charset=utf-8"}
+        resp.json.return_value = {"ok": True}
+        with mock.patch.object(bs.requests, "request", return_value=resp):
+            self.assertEqual(bs._request("GET", "https://example.com", "k", 5, 1), {"ok": True})
 
 
 if __name__ == "__main__":
