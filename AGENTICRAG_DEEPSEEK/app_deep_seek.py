@@ -135,20 +135,30 @@ with st.sidebar:
         # Re-index when a different PDF is uploaded, not only on the first upload.
         if st.session_state.pdf_tool is None or st.session_state.get("pdf_file_key") != file_key:
             with tempfile.TemporaryDirectory() as temp_dir:
-                safe_name = os.path.basename(uploaded_file.name.replace("\\", "/")) or "upload.pdf"
+                safe_name = os.path.basename((uploaded_file.name or "").replace("\\", "/")).strip()
+                if safe_name in {"", ".", ".."}:
+                    safe_name = "upload.pdf"
                 temp_file_path = os.path.join(temp_dir, safe_name)
                 with open(temp_file_path, "wb") as f:
                     f.write(file_bytes)
 
                 with st.spinner("Indexing PDF... Please wait..."):
-                    st.session_state.pdf_tool = DocumentSearchTool(
-                        file_path=temp_file_path
-                    )
-                st.session_state.pdf_file_key = file_key
+                    try:
+                        st.session_state.pdf_tool = DocumentSearchTool(
+                            file_path=temp_file_path
+                        )
+                        st.session_state.pdf_file_key = file_key
+                        st.success("PDF indexed! Ready to chat.")
+                    except ValueError as exc:
+                        st.session_state.pdf_tool = None
+                        st.session_state.pdf_file_key = None
+                        st.error(f"Could not index PDF: {exc}")
 
-            st.success("PDF indexed! Ready to chat.")
-
-        display_pdf(file_bytes, uploaded_file.name)
+        if st.session_state.pdf_tool is not None:
+            display_pdf(file_bytes, uploaded_file.name)
+    else:
+        st.session_state.pdf_tool = None
+        st.session_state.pdf_file_key = None
 
     st.button("Clear Chat", on_click=reset_chat)
 
