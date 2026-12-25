@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class Outline(BaseModel):
@@ -16,3 +16,11 @@ class BookState(BaseModel):
     max_chapters: int = Field(default=5, ge=1)
     outline: Outline | None = None
     chapters: list[Chapter] = Field(default_factory=list)
+
+    @field_validator("topic")
+    @classmethod
+    def topic_not_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("topic must not be blank")
+        return cleaned

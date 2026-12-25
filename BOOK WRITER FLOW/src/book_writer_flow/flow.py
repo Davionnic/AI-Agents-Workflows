@@ -96,8 +96,20 @@ class BookFlow:
             self.state.chapters = [Chapter(title=title, content=f"This is a demonstration chapter about {title.lower()}.") for title in self.state.outline.titles]
         else:
             self.state.outline = self._generate_outline()
-            self.state.chapters = asyncio.run(self._generate_chapters(self.state.outline.titles[: self.state.max_chapters]))
+            self.state.chapters = self._run_chapters_sync(
+                self.state.outline.titles[: self.state.max_chapters]
+            )
         return self._save_book()
+
+    def _run_chapters_sync(self, titles: list[str]) -> list[Chapter]:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return asyncio.run(self._generate_chapters(titles))
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, self._generate_chapters(titles)).result()
 
     def _generate_outline(self) -> Outline:
         result = _outline_crew().kickoff(inputs={"topic": self.state.topic})
@@ -105,7 +117,9 @@ class BookFlow:
             outline = result.pydantic
         else:
             raise RuntimeError("The outline agent did not return structured output.")
-        outline.total_chapters = min(outline.total_chapters, self.state.max_chapters)
+        outline.total_chapters = min(
+            outline.total_chapters, len(outline.titles), self.state.max_chapters
+        )
         outline.titles = outline.titles[: outline.total_chapters]
         return outline
 
