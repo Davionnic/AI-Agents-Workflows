@@ -24,7 +24,10 @@ UPLOAD_DIR = ROOT / "data" / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
 LLM_OPTIONS = {
-    "OpenAI (cloud)": {"provider": "openai", "model": os.getenv("OPENAI_MODEL", "gpt-4o-mini")},
+    "OpenAI (cloud)": {
+        "provider": "openai",
+        "model": (os.getenv("OPENAI_MODEL") or "").strip() or "gpt-4o-mini",
+    },
     "Ollama — Llama 3.2": {"provider": "ollama", "model": "llama3.2"},
     "Ollama — DeepSeek R1": {"provider": "ollama", "model": "deepseek-r1:7b"},
 }

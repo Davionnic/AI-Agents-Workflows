@@ -6,7 +6,8 @@ from crewai_tools import FirecrawlSearchTool, SerperDevTool
 
 def create_web_search_tool(provider: Optional[str] = None):
     """Return a web search tool based on configured provider ('firecrawl' or 'serper')."""
-    selected = (provider or os.getenv("WEB_SEARCH_PROVIDER", "firecrawl")).strip().lower()
+    env_provider = (os.getenv("WEB_SEARCH_PROVIDER") or "").strip() or "firecrawl"
+    selected = ((provider or "").strip() or env_provider).lower()
 
     if selected == "serper":
         return SerperDevTool()
