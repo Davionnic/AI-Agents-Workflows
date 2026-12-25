@@ -25,7 +25,8 @@ from brightdata_scrapper import (
 
 load_dotenv()
 
-TRANSCRIPTS_DIR = Path("transcripts")
+ROOT = Path(__file__).resolve().parent
+TRANSCRIPTS_DIR = ROOT / "transcripts"
 docs_tool = FileReadTool()
 bright_data_api_key = os.getenv("BRIGHT_DATA_API_KEY")
 PLACEHOLDER_KEYS = {"your_openai_api_key", "your_bright_data_api_key", "changeme"}
@@ -68,7 +69,7 @@ def load_transcripts(file_paths: list[str], max_chars: int = 20000) -> str:
 
 
 def create_agents_and_tasks(transcripts: str):
-    with open("config.yaml", encoding="utf-8") as file:
+    with open(ROOT / "config.yaml", encoding="utf-8") as file:
         config = yaml.safe_load(file)
 
     use_openai = get_openai_api_key() is not None
@@ -135,14 +136,27 @@ def save_transcripts(videos: list) -> list[str]:
     TRANSCRIPTS_DIR.mkdir(exist_ok=True)
     root = TRANSCRIPTS_DIR.resolve()
     files = []
-    for video in videos:
-        video_id = _safe_transcript_stem(video.get("shortcode") or video.get("video_id") or "unknown")
+    used_stems: set[str] = set()
+    for video in videos or []:
+        if not isinstance(video, dict):
+            continue
+        base_id = _safe_transcript_stem(video.get("shortcode") or video.get("video_id") or "unknown")
+        video_id = base_id
+        suffix = 2
+        while video_id.lower() in used_stems:
+            video_id = f"{base_id}_{suffix}"
+            suffix += 1
+        used_stems.add(video_id.lower())
         file_path = (TRANSCRIPTS_DIR / f"{video_id}.txt").resolve()
         if file_path.parent != root:
             raise ValueError(f"Unsafe transcript path for video id: {video_id!r}")
         files.append(str(file_path))
+        transcript = video.get("formatted_transcript")
+        segments = transcript if isinstance(transcript, list) else []
         with open(file_path, "w", encoding="utf-8") as handle:
-            for segment in video.get("formatted_transcript") or []:
+            for segment in segments:
+                if not isinstance(segment, dict):
+                    continue
                 text = segment.get("text", "")
                 start_time = _safe_timestamp(segment.get("start_time", 0))
                 end_time = _safe_timestamp(segment.get("end_time", 0))
@@ -282,8 +296,8 @@ def reset_chat():
     gc.collect()
 
 
-crewai_logo = base64.b64encode(Path("assets/crewai.png").read_bytes()).decode()
-brightdata_logo = base64.b64encode(Path("assets/brightdata.png").read_bytes()).decode()
+crewai_logo = base64.b64encode((ROOT / "assets" / "crewai.png").read_bytes()).decode()
+brightdata_logo = base64.b64encode((ROOT / "assets" / "brightdata.png").read_bytes()).decode()
 
 st.markdown(
     f"""
@@ -331,14 +345,22 @@ with st.sidebar:
     col1, col2 = st.columns(2)
     with col1:
         start_date = st.date_input("Start Date")
-        st.session_state.start_date = start_date.strftime("%Y-%m-%d")
+        st.session_state.start_date = start_date.strftime("%Y-%m-%d") if start_date else None
     with col2:
         end_date = st.date_input("End Date")
-        st.session_state.end_date = end_date.strftime("%Y-%m-%d")
+        st.session_state.end_date = end_date.strftime("%Y-%m-%d") if end_date else None
+    invalid_date_range = bool(start_date and end_date and start_date > end_date)
+    if invalid_date_range:
+        st.warning("Start Date must be on or before End Date.")
 
     st.divider()
     st.caption(f"LLM: {get_llm_label()}")
-    st.button("Start Analysis 🚀", type="primary", on_click=start_analysis)
+    st.button(
+        "Start Analysis 🚀",
+        type="primary",
+        on_click=start_analysis,
+        disabled=not (start_date and end_date) or invalid_date_range,
+    )
     st.button("Analyze Saved Transcripts 📄", on_click=analyze_existing_transcripts)
     st.button("Clear Results", on_click=reset_chat)
 

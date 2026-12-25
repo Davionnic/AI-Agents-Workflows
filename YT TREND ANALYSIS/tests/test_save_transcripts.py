@@ -44,6 +44,35 @@ class SaveTranscriptsTests(unittest.TestCase):
                 "(0.00-0.00): hello\n(1.50-3.25): world\n",
             )
 
+    def test_skips_malformed_items_and_deduplicates_colliding_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "transcripts"
+            save_transcripts = _load_save_transcripts(root)
+            written = save_transcripts(
+                [
+                    "not-a-dict",
+                    None,
+                    {"video_id": "a:b", "formatted_transcript": "bad"},
+                    {
+                        "video_id": "a/b",
+                        "formatted_transcript": [
+                            "bad-segment",
+                            {"text": "first", "start_time": 0, "end_time": 1},
+                        ],
+                    },
+                    {
+                        "video_id": "a:b",
+                        "formatted_transcript": [
+                            {"text": "second", "start_time": 1, "end_time": 2},
+                        ],
+                    },
+                ]
+            )
+            self.assertEqual(len(written), 3)
+            self.assertEqual(len(set(written)), 3)
+            self.assertIn("first", Path(written[1]).read_text(encoding="utf-8"))
+            self.assertIn("second", Path(written[2]).read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
