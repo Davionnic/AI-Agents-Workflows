@@ -51,16 +51,38 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Save the final report under coding/reports/.",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.max_rounds < 1:
+        parser.error("--max-rounds must be at least 1.")
+    if args.task is not None:
+        args.task = args.task.strip()
+        if not args.task:
+            parser.error("task must not be blank.")
+    if args.ticker is not None:
+        args.ticker = args.ticker.strip()
+        if not args.ticker:
+            parser.error("--ticker must not be blank.")
+    args.period = args.period.strip()
+    if not args.period:
+        parser.error("--period must not be blank.")
+    return args
 
 
 def build_task(args: argparse.Namespace) -> str:
     if args.task:
-        return args.task
+        task = args.task.strip()
+        if not task:
+            raise ValueError("task must not be blank.")
+        return task
     if args.ticker:
         ticker = args.ticker.upper().strip()
+        period = args.period.strip()
+        if not ticker:
+            raise ValueError("ticker must not be blank.")
+        if not period:
+            raise ValueError("period must not be blank.")
         return (
-            f"Analyze {ticker} stock for the past period '{args.period}'. "
+            f"Analyze {ticker} stock for the past period '{period}'. "
             "Fetch price history with yfinance, compute daily returns, "
             "20-day and 50-day moving averages, plot closing price with MAs, "
             "save the chart under figures/, and write a short Markdown summary. "
