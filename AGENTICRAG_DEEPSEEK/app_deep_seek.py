@@ -149,7 +149,7 @@ with st.sidebar:
                         )
                         st.session_state.pdf_file_key = file_key
                         st.success("PDF indexed! Ready to chat.")
-                    except ValueError as exc:
+                    except Exception as exc:
                         st.session_state.pdf_tool = None
                         st.session_state.pdf_file_key = None
                         st.error(f"Could not index PDF: {exc}")
