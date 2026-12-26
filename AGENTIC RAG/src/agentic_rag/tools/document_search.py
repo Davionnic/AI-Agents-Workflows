@@ -65,13 +65,14 @@ class DocumentSearchTool(BaseTool):
         )
 
     def _run(self, query: str) -> str:
-        if not query.strip():
+        cleaned = (query or "").strip() if isinstance(query, str) else ""
+        if not cleaned:
             return "No query provided."
 
         try:
             relevant_chunks = self.client.query(
                 collection_name=self.collection_name,
-                query_text=query,
+                query_text=cleaned,
             )
         except Exception as exc:
             return f"Document search failed: {exc}"
@@ -79,5 +80,11 @@ class DocumentSearchTool(BaseTool):
         if not relevant_chunks:
             return "No relevant passages found in the document."
 
-        docs = [chunk.document for chunk in relevant_chunks]
+        docs = [
+            chunk.document
+            for chunk in relevant_chunks
+            if isinstance(getattr(chunk, "document", None), str) and chunk.document.strip()
+        ]
+        if not docs:
+            return "No relevant passages found in the document."
         return "\n___\n".join(docs)
