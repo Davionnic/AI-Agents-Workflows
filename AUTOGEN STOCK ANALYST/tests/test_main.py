@@ -43,6 +43,24 @@ class StockAnalystCliTests(unittest.TestCase):
         self.assertIn("Analyze AAPL stock", task)
         self.assertIn("'6mo'", task)
 
+    def test_save_strips_only_trailing_terminate_marker(self):
+        import tempfile
+
+        mod = _load_main()
+        with tempfile.TemporaryDirectory() as tmp:
+            mod.CODING_DIR = Path(tmp)
+            mod.run_analysis = mock.MagicMock(
+                return_value="Status: INDETERMINATE and DETERMINATE.\nTERMINATE"
+            )
+            with mock.patch.object(sys, "argv", ["prog", "--save"]):
+                self.assertEqual(mod.main(), 0)
+            saved = list((Path(tmp) / "reports").glob("report_*.md"))
+            self.assertEqual(len(saved), 1)
+            self.assertEqual(
+                saved[0].read_text(encoding="utf-8"),
+                "Status: INDETERMINATE and DETERMINATE.\n",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

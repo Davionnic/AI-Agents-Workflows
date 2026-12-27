@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from datetime import datetime
 
@@ -120,7 +121,8 @@ def main() -> int:
         reports_dir.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         out = reports_dir / f"report_{stamp}.md"
-        out.write_text(report.replace("TERMINATE", "").strip() + "\n", encoding="utf-8")
+        cleaned_report = re.sub(r"(?:\s*\bTERMINATE\b\.?\s*)+$", "", report).strip()
+        out.write_text(cleaned_report + "\n", encoding="utf-8")
         print(f"\nSaved report to {out}")
 
     return 0
