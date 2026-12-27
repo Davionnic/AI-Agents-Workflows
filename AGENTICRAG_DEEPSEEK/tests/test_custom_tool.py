@@ -61,6 +61,21 @@ class DeepSeekCustomToolTests(unittest.TestCase):
         tool.collection.query.return_value = {"documents": [["alpha", "beta"]]}
         self.assertEqual(tool._run("  find  "), "Document 1:\nalpha\n____\nDocument 2:\nbeta")
 
+    def test_run_handles_non_string_query_exceptions_and_blank_chunks(self):
+        mod = _load_tool_module()
+        tool = object.__new__(mod.DocumentSearchTool)
+        tool.collection = mock.Mock()
+
+        for bad_q in (None, 123, ["hi"]):
+            self.assertEqual(tool._run(bad_q), "Query must not be blank.")
+        tool.collection.query.assert_not_called()
+
+        tool.collection.query.return_value = {"documents": [[None, "   ", "real text"]]}
+        self.assertEqual(tool._run("valid"), "Document 1:\nreal text")
+
+        tool.collection.query.side_effect = RuntimeError("chroma down")
+        self.assertIn("Document search failed: chroma down", tool._run("valid"))
+
 
 if __name__ == "__main__":
     unittest.main()

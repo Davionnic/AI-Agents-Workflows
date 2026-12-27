@@ -69,15 +69,19 @@ class DocumentSearchTool(BaseTool):
         self.collection.add(documents=chunks, ids=ids)
 
     def _run(self, query: str) -> str:
-        cleaned = (query or "").strip()
+        cleaned = query.strip() if isinstance(query, str) else ""
         if not cleaned:
             return "Query must not be blank."
-        results = self.collection.query(
-            query_texts=[cleaned],
-            n_results=5,
-        )
+        try:
+            results = self.collection.query(
+                query_texts=[cleaned],
+                n_results=5,
+            )
+        except Exception as exc:  # noqa: BLE001
+            return f"Document search failed: {exc}"
         doc_lists = results.get("documents") if isinstance(results, dict) else None
-        documents = doc_lists[0] if isinstance(doc_lists, list) and doc_lists and isinstance(doc_lists[0], list) else []
+        raw_docs = doc_lists[0] if isinstance(doc_lists, list) and doc_lists and isinstance(doc_lists[0], list) else []
+        documents = [doc for doc in raw_docs if isinstance(doc, str) and doc.strip()]
         if not documents:
             return "No relevant information found in the document."
 
