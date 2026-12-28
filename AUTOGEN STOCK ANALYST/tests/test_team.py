@@ -26,7 +26,7 @@ def _load_team():
 
     fake_pkg = types.ModuleType("stock_analyst")
     fake_cfg = types.ModuleType("stock_analyst.config")
-    fake_cfg.get_llm_config = lambda: {}
+    fake_cfg.get_llm_config = dict
 
     modules = {
         "autogen": fake_autogen,

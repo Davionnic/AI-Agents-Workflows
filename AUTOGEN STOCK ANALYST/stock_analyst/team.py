@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
+from pathlib import Path
 
 from autogen import AssistantAgent, GroupChat, GroupChatManager, UserProxyAgent
 from autogen.coding import LocalCommandLineCodeExecutor
