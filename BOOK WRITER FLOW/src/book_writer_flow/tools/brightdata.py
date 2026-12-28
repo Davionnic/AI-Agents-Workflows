@@ -12,7 +12,7 @@ class BrightDataWebSearchTool(BaseTool):
     timeout: int = Field(default=30, exclude=True)
 
     def _run(self, query: str) -> str:
-        cleaned_query = (query or "").strip()
+        cleaned_query = query.strip() if isinstance(query, str) else ""
         if not cleaned_query:
             return "Search query must not be blank."
         username = (os.getenv("BRIGHTDATA_USERNAME") or "").strip()

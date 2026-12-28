@@ -66,6 +66,7 @@ class BrightDataToolTests(unittest.TestCase):
         tool.timeout = 10
         with mock.patch.object(mod.requests, "get") as get_mock:
             self.assertIn("blank", tool._run("   "))
+            self.assertIn("blank", tool._run(123))
             with mock.patch.dict(
                 os.environ,
                 {"BRIGHTDATA_USERNAME": "   ", "BRIGHTDATA_PASSWORD": "pw"},
