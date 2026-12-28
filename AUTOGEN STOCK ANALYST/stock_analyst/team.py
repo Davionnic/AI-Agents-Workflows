@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 from autogen import AssistantAgent, GroupChat, GroupChatManager, UserProxyAgent
 from autogen.coding import LocalCommandLineCodeExecutor
@@ -55,6 +56,8 @@ End your final report with the word TERMINATE.
 
 def build_team(max_rounds: int = 12) -> tuple[UserProxyAgent, GroupChatManager]:
     """Create the stock analysis agent team."""
+    if isinstance(max_rounds, bool) or not isinstance(max_rounds, int) or max_rounds < 1:
+        raise ValueError("max_rounds must be a positive integer")
     CODING_DIR.mkdir(exist_ok=True)
     (CODING_DIR / "data").mkdir(exist_ok=True)
     (CODING_DIR / "figures").mkdir(exist_ok=True)
@@ -113,18 +116,11 @@ def build_team(max_rounds: int = 12) -> tuple[UserProxyAgent, GroupChatManager]:
         if last_speaker is engineer:
             return executor_agent
         if last_speaker is executor_agent:
-            content = (messages[-1].get("content") or "").lower()
-            # Retry on failure; otherwise move to writer after enough signal
-            if "exitcode: 0" in content or "execution succeeded" in content:
-                # If we already have a successful run, prefer writer after 1 success cycle
-                success_count = sum(
-                    1
-                    for m in messages
-                    if "exitcode: 0" in (m.get("content") or "").lower()
-                    or "execution succeeded" in (m.get("content") or "").lower()
-                )
-                if success_count >= 1:
-                    return writer
+            raw_content = messages[-1].get("content") if isinstance(messages[-1], dict) else ""
+            content = raw_content.lower() if isinstance(raw_content, str) else ""
+            # Only treat an actual executor success header as success.
+            if re.search(r"(?m)^exitcode:\s*0\b", content):
+                return writer
             return engineer
         if last_speaker is writer:
             return None
@@ -141,7 +137,11 @@ def build_team(max_rounds: int = 12) -> tuple[UserProxyAgent, GroupChatManager]:
     manager = GroupChatManager(
         groupchat=groupchat,
         llm_config=llm_config,
-        is_termination_msg=lambda msg: "TERMINATE" in (msg.get("content") or ""),
+        is_termination_msg=lambda msg: (
+            isinstance(msg, dict)
+            and isinstance(msg.get("content"), str)
+            and bool(re.search(r"\bTERMINATE\b\.?\s*$", msg["content"]))
+        ),
     )
 
     return user, manager
@@ -149,9 +149,12 @@ def build_team(max_rounds: int = 12) -> tuple[UserProxyAgent, GroupChatManager]:
 
 def run_analysis(task: str, max_rounds: int = 12) -> str:
     """Run a full multi-agent stock analysis and return chat summary text."""
+    if not isinstance(task, str) or not task.strip():
+        raise ValueError("task must not be blank")
     user, manager = build_team(max_rounds=max_rounds)
-    result = user.initiate_chat(manager, message=task, summary_method="last_msg")
+    result = user.initiate_chat(manager, message=task.strip(), summary_method="last_msg")
     summary = result.summary
     if isinstance(summary, dict):
-        return summary.get("content") or str(summary)
-    return summary or ""
+        content = summary.get("content")
+        return content if isinstance(content, str) else ""
+    return summary if isinstance(summary, str) else ""
