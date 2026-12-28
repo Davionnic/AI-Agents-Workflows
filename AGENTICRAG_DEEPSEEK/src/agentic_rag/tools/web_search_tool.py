@@ -18,20 +18,28 @@ class WebSearchTool(BaseTool):
     args_schema: Type[BaseModel] = WebSearchToolInput
 
     def _run(self, query: str) -> str:
+        cleaned = query.strip() if isinstance(query, str) else ""
+        if not cleaned:
+            return "Search query must not be blank."
         try:
             with DDGS() as ddgs:
-                results = list(ddgs.text(query, max_results=5))
+                results = list(ddgs.text(cleaned, max_results=5))
         except Exception as e:
             return f"Web search failed: {e}"
 
         if not results:
             return "No web results found."
 
-        formatted = ""
-        for i, item in enumerate(results, start=1):
+        blocks = []
+        for item in results:
+            if not isinstance(item, dict):
+                continue
             title = item.get("title", "")
             href = item.get("href", "")
             body = item.get("body", "")
-            formatted += f"{i}. {title}\n{href}\n{body}\n____\n"
+            blocks.append(f"{len(blocks) + 1}. {title}\n{href}\n{body}")
 
-        return formatted.removesuffix("\n____\n")
+        if not blocks:
+            return "No web results found."
+
+        return "\n____\n".join(blocks)
