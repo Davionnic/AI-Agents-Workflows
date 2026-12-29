@@ -20,6 +20,17 @@ class BrightDataScrapperTests(unittest.TestCase):
             with self.assertRaisesRegex(bs.BrightDataError, "Malformed NDJSON"):
                 bs.get_output("key", "snap-1")
 
+    def test_get_output_parses_pretty_printed_json_and_arrays(self):
+        pretty_arr = '[\n  {"id": 1},\n  {"id": 2}\n]'
+        with mock.patch.object(bs, "_get", return_value=pretty_arr):
+            self.assertEqual(bs.get_output("key", "snap-1"), [{"id": 1}, {"id": 2}])
+        pretty_obj = '{\n  "id": 3\n}'
+        with mock.patch.object(bs, "_get", return_value=pretty_obj):
+            self.assertEqual(bs.get_output("key", "snap-1"), [{"id": 3}])
+        single_arr = '[{"id": 4}, {"id": 5}]'
+        with mock.patch.object(bs, "_get", return_value=single_arr):
+            self.assertEqual(bs.get_output("key", "snap-1"), [{"id": 4}, {"id": 5}])
+
     def test_wait_for_snapshot_reraises_non_retryable_brightdata_error(self):
         with mock.patch.object(
             bs, "get_progress", side_effect=bs.BrightDataError("Unauthorized", status_code=401)

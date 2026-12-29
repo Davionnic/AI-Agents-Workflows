@@ -140,8 +140,20 @@ def get_output(api_key: str, snapshot_id: str, format: str = "json") -> list:
     if isinstance(data, dict):
         return [data]
     if isinstance(data, str):
+        stripped = data.strip()
+        if not stripped:
+            return []
+        try:
+            parsed = json.loads(stripped)
+        except json.JSONDecodeError:
+            parsed = None
+        else:
+            if isinstance(parsed, list):
+                return parsed
+            return [parsed]
+
         items = []
-        for line in data.strip().split("\n"):
+        for line in stripped.split("\n"):
             line = line.strip()
             if not line:
                 continue
