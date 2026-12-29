@@ -118,8 +118,8 @@ def build_team(max_rounds: int = 12) -> tuple[UserProxyAgent, GroupChatManager]:
         if last_speaker is executor_agent:
             raw_content = messages[-1].get("content") if isinstance(messages[-1], dict) else ""
             content = raw_content.lower() if isinstance(raw_content, str) else ""
-            # Only treat an actual executor success header as success.
-            if re.search(r"(?m)^exitcode:\s*0\b", content):
+            # Only treat an actual executor success header at the start of the message as success.
+            if re.match(r"\s*exitcode:\s*0\b", content):
                 return writer
             return engineer
         if last_speaker is writer:

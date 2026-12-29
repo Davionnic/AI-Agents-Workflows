@@ -62,6 +62,9 @@ class StockAnalystTeamTests(unittest.TestCase):
         gc.messages = [{"content": "exitcode: 1\nlog mentions exitcode: 0"}]
         self.assertIs(gc.speaker_selection_method(agents["executor"], gc), agents["engineer"])
 
+        gc.messages = [{"content": "exitcode: 1 (execution failed)\nCode output:\nexitcode: 0\nTraceback..."}]
+        self.assertIs(gc.speaker_selection_method(agents["executor"], gc), agents["engineer"])
+
         gc.messages = [{"content": "exitcode: 0 (execution succeeded)\nCode output: ok"}]
         self.assertIs(gc.speaker_selection_method(agents["executor"], gc), agents["writer"])
 
