@@ -60,6 +60,24 @@ class BrightDataToolTests(unittest.TestCase):
             err_out = tool._run("hello")
         self.assertIn("Web search failed: boom", err_out)
 
+        proxy_err = "ProxyError http://u%40name%3A1:p%2Fw%23d%25x@proxy.local:9999 failed"
+        with mock.patch.dict(os.environ, env, clear=False), mock.patch.object(
+            mod.requests, "get", side_effect=mod.requests.RequestException(proxy_err)
+        ):
+            redacted = tool._run("hello")
+        self.assertIn("Web search failed:", redacted)
+        for leaked in ("u@name:1", "p/w#d%x", "u%40name%3A1", "p%2Fw%23d%25x"):
+            self.assertNotIn(leaked, redacted)
+
+        for bad_port in ("abc", "0", "70000"):
+            bad_env = {**env, "BRIGHTDATA_PROXY_PORT": bad_port}
+            with mock.patch.dict(os.environ, bad_env, clear=False), mock.patch.object(
+                mod.requests, "get"
+            ) as get_mock2:
+                port_out = tool._run("hello")
+            self.assertIn("Invalid Bright Data proxy port", port_out)
+            get_mock2.assert_not_called()
+
     def test_rejects_blank_query_and_strips_blank_credentials(self):
         mod, cls = _load_tool_cls()
         tool = cls()

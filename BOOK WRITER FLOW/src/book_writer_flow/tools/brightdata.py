@@ -22,6 +22,8 @@ class BrightDataWebSearchTool(BaseTool):
 
         host = (os.getenv("BRIGHTDATA_PROXY_HOST") or "").strip() or "brd.superproxy.io"
         port = (os.getenv("BRIGHTDATA_PROXY_PORT") or "").strip() or "33335"
+        if not port.isdigit() or not (1 <= int(port) <= 65535):
+            return f"Invalid Bright Data proxy port: {port!r}"
         safe_user = quote(username, safe="")
         safe_pass = quote(password, safe="")
         proxy = f"http://{safe_user}:{safe_pass}@{host}:{port}"
@@ -35,5 +37,9 @@ class BrightDataWebSearchTool(BaseTool):
             )
             response.raise_for_status()
         except requests.RequestException as exc:
-            return f"Web search failed: {exc}"
+            msg = str(exc)
+            for secret in (f"{safe_user}:{safe_pass}", username, password, safe_user, safe_pass):
+                if secret:
+                    msg = msg.replace(secret, "***")
+            return f"Web search failed: {msg}"
         return response.text[:12000]
