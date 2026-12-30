@@ -27,6 +27,7 @@ class DocumentSearchTool(BaseTool):
         self.file_path = file_path
         self.collection_name = collection_name
         self.client = QdrantClient(":memory:")
+        self._has_documents = False
         self._process_document()
 
     def _extract_text(self) -> str:
@@ -51,11 +52,15 @@ class DocumentSearchTool(BaseTool):
         chunks = self._create_chunks(raw_text)
 
         if not chunks:
+            self._has_documents = False
             return
 
-        docs = [chunk.text for chunk in chunks]
-        metadata = [{"source": os.path.basename(self.file_path)} for _ in chunks]
-        ids = list(range(len(chunks)))
+        docs = [chunk.text for chunk in chunks if isinstance(getattr(chunk, "text", None), str) and chunk.text.strip()]
+        if not docs:
+            self._has_documents = False
+            return
+        metadata = [{"source": os.path.basename(self.file_path)} for _ in docs]
+        ids = list(range(len(docs)))
 
         self.client.add(
             collection_name=self.collection_name,
@@ -63,11 +68,14 @@ class DocumentSearchTool(BaseTool):
             metadata=metadata,
             ids=ids,
         )
+        self._has_documents = True
 
     def _run(self, query: str) -> str:
         cleaned = (query or "").strip() if isinstance(query, str) else ""
         if not cleaned:
             return "No query provided."
+        if not getattr(self, "_has_documents", True):
+            return "No relevant passages found in the document."
 
         try:
             relevant_chunks = self.client.query(

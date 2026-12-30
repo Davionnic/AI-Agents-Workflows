@@ -65,6 +65,30 @@ class DocumentSearchToolTests(unittest.TestCase):
         ]
         self.assertEqual(tool._run("  valid  "), "first passage\n___\nsecond passage")
 
+    def test_empty_document_returns_no_passages_without_querying_missing_collection(self):
+        mod = _load_tool()
+
+        class EmptyQdrant:
+            def __init__(self):
+                self.added = False
+
+            def add(self, **kwargs):
+                self.added = True
+
+            def query(self, **kwargs):
+                if not self.added:
+                    raise ValueError("Collection docs not found")
+                return []
+
+        tool = object.__new__(mod.DocumentSearchTool)
+        tool.file_path = "blank.txt"
+        tool.collection_name = "docs"
+        tool.client = EmptyQdrant()
+        tool._has_documents = False
+        with mock.patch.object(tool, "_extract_text", return_value="   "):
+            tool._process_document()
+        self.assertEqual(tool._run("hello"), "No relevant passages found in the document.")
+
 
 if __name__ == "__main__":
     unittest.main()
