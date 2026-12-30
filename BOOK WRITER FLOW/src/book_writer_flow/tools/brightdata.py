@@ -22,7 +22,7 @@ class BrightDataWebSearchTool(BaseTool):
 
         host = (os.getenv("BRIGHTDATA_PROXY_HOST") or "").strip() or "brd.superproxy.io"
         port = (os.getenv("BRIGHTDATA_PROXY_PORT") or "").strip() or "33335"
-        if not port.isdigit() or not (1 <= int(port) <= 65535):
+        if not (port.isascii() and port.isdigit()) or not (1 <= int(port) <= 65535):
             return f"Invalid Bright Data proxy port: {port!r}"
         safe_user = quote(username, safe="")
         safe_pass = quote(password, safe="")

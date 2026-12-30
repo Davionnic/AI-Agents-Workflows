@@ -69,7 +69,7 @@ class BrightDataToolTests(unittest.TestCase):
         for leaked in ("u@name:1", "p/w#d%x", "u%40name%3A1", "p%2Fw%23d%25x"):
             self.assertNotIn(leaked, redacted)
 
-        for bad_port in ("abc", "0", "70000"):
+        for bad_port in ("abc", "0", "70000", "²"):
             bad_env = {**env, "BRIGHTDATA_PROXY_PORT": bad_port}
             with mock.patch.dict(os.environ, bad_env, clear=False), mock.patch.object(
                 mod.requests, "get"
