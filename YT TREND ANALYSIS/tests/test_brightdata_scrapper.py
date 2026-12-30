@@ -14,6 +14,13 @@ class BrightDataScrapperTests(unittest.TestCase):
         self.assertEqual(bs.normalize_videos(nested), [{"id": 1}, {"id": 2}, {"id": 3}])
         self.assertEqual(bs.normalize_videos([{"id": 1}]), [{"id": 1}])
         self.assertEqual(bs.normalize_videos([]), [])
+        self.assertEqual(bs.normalize_videos([None, [None, {"url": "x"}], "bad"]), [{"url": "x"}])
+
+    def test_get_output_filters_null_and_non_dict_items(self):
+        with mock.patch.object(bs, "_get", return_value="null"):
+            self.assertEqual(bs.get_output("key", "snap-1"), [])
+        with mock.patch.object(bs, "_get", return_value='[{"id": 1}, null, "bad"]'):
+            self.assertEqual(bs.get_output("key", "snap-1"), [{"id": 1}])
 
     def test_get_output_wraps_malformed_ndjson(self):
         with mock.patch.object(bs, "_get", return_value='{"id": 1}\n{bad json'):

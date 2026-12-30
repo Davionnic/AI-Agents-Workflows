@@ -149,8 +149,8 @@ def get_output(api_key: str, snapshot_id: str, format: str = "json") -> list:
             parsed = None
         else:
             if isinstance(parsed, list):
-                return parsed
-            return [parsed]
+                return [item for item in parsed if isinstance(item, dict)]
+            return [parsed] if isinstance(parsed, dict) else []
 
         items = []
         for line in stripped.split("\n"):
@@ -158,9 +158,11 @@ def get_output(api_key: str, snapshot_id: str, format: str = "json") -> list:
             if not line:
                 continue
             try:
-                items.append(json.loads(line))
+                obj = json.loads(line)
             except json.JSONDecodeError as exc:
                 raise BrightDataError(f"Malformed NDJSON line in snapshot output: {exc}") from exc
+            if isinstance(obj, dict):
+                items.append(obj)
         return items
     return []
 
@@ -171,8 +173,8 @@ def normalize_videos(scraped: list) -> list:
     result = []
     for item in scraped:
         if isinstance(item, list):
-            result.extend(item)
-        else:
+            result.extend(v for v in item if isinstance(v, dict))
+        elif isinstance(item, dict):
             result.append(item)
     return result
 
