@@ -31,7 +31,7 @@ cp .env.example .env   # then fill in your keys
 
 | Variable | Required | Description |
 |----------|----------|-------------|
-| `BRIGHT_DATA_API_KEY` | Yes | Bright Data API key for YouTube scraping |
+| `BRIGHT_DATA_API_KEY` | For new scrapes only | Bright Data API key for YouTube scraping |
 | `OPENAI_API_KEY` | No* | OpenAI key for GPT-4o (default when set) |
 
 \* Leave `OPENAI_API_KEY` empty to use Ollama locally (`ollama pull llama3.2`).
@@ -46,11 +46,19 @@ streamlit run app.py
 
 1. Enter YouTube channel URLs in the Streamlit UI.
 2. Bright Data scrapes videos and formatted transcripts.
-3. Transcripts are saved to `transcripts/` and passed to the agent crew.
+3. Transcripts are saved to `transcripts/`; only the current scrape is passed to the agent crew.
 4. **Analysis agent** reads transcripts and produces a structured report (topics, trends, sentiment, keywords).
 5. **Response synthesizer agent** turns that report into a concise summary with recommendations.
 
 Agent roles and tasks are defined in `config.yaml`.
+
+To rerun analysis without making another Bright Data request, open **Saved
+transcripts**, choose the files you want, and click **Analyze Saved Transcripts**.
+New scrapes never include older transcript files automatically, even when the files
+remain on disk. The generated report lists its transcript sources. Both LLM
+backends receive the selected transcript text inline, subject to the existing
+context limit (20,000 characters locally; 100,000 via OpenAI), and do not read
+unrelated files from the filesystem.
 
 ## Project structure
 
