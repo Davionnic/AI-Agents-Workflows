@@ -49,6 +49,11 @@ pip install -r requirements.txt
 cp .env.example .env   # then fill in your keys
 ```
 
+The project uses Chonkie's 1.7-series semantic chunking API. Chonkie 2 removed
+the imported `SemanticChunker` class, so both installation methods constrain the
+compatible major version. If upgrading an older environment, reinstall from
+`requirements.txt` to restore the supported version.
+
 ## Environment variables
 
 | Variable | Description |

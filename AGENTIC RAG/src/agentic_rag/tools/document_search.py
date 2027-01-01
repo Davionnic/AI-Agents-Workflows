@@ -43,7 +43,7 @@ class DocumentSearchTool(BaseTool):
             embedding_model="minishlab/potion-base-8M",
             threshold=0.5,
             chunk_size=512,
-            min_sentences=1,
+            min_sentences_per_chunk=1,
         )
         return chunker.chunk(raw_text)
 
