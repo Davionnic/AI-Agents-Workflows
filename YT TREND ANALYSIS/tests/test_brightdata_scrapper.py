@@ -21,6 +21,10 @@ class BrightDataScrapperTests(unittest.TestCase):
             self.assertEqual(bs.get_output("key", "snap-1"), [])
         with mock.patch.object(bs, "_get", return_value='[{"id": 1}, null, "bad"]'):
             self.assertEqual(bs.get_output("key", "snap-1"), [{"id": 1}])
+        with mock.patch.object(bs, "_get", return_value=[None, "bad", {"id": 1}]):
+            self.assertEqual(bs.get_output("key", "snap-1"), [{"id": 1}])
+        with mock.patch.object(bs, "_get", return_value=[[None, {"id": 2}], "bad", [None]]):
+            self.assertEqual(bs.get_output("key", "snap-1"), [[{"id": 2}]])
 
     def test_get_output_wraps_malformed_ndjson(self):
         with mock.patch.object(bs, "_get", return_value='{"id": 1}\n{bad json'):

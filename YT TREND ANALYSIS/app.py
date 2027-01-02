@@ -278,6 +278,9 @@ def start_analysis():
             return
 
         videos = normalize_videos(scraped)
+        if not videos:
+            status_container.error("No videos returned from Bright Data.")
+            return
         st.session_state.channel_scrapped_output = videos
 
         st.markdown("## YouTube Videos Extracted")

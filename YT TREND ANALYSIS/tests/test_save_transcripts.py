@@ -140,6 +140,15 @@ class TranscriptScopeTests(unittest.TestCase):
         self.assertEqual(self.st.session_state.all_files, [])
         self.st.error.assert_called_once()
 
+    def test_start_analysis_aborts_when_normalize_videos_is_empty(self):
+        self.ns["get_output"] = mock.Mock(return_value=[None])
+        self.ns["normalize_videos"] = mock.Mock(return_value=[])
+        status = self.st.empty.return_value
+        self.ns["start_analysis"]()
+        self.save.assert_not_called()
+        self.create_crew.assert_not_called()
+        status.error.assert_called_with("No videos returned from Bright Data.")
+
     def test_saved_transcript_selection_in_streamlit(self):
         from streamlit.testing.v1 import AppTest
 

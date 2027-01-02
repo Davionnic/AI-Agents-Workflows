@@ -139,7 +139,15 @@ def get_output(api_key: str, snapshot_id: str, format: str = "json") -> list:
     if not data:
         return []
     if isinstance(data, list):
-        return data
+        filtered = []
+        for item in data:
+            if isinstance(item, dict):
+                filtered.append(item)
+            elif isinstance(item, list):
+                nested = [v for v in item if isinstance(v, dict)]
+                if nested:
+                    filtered.append(nested)
+        return filtered
     if isinstance(data, dict):
         return [data]
     if isinstance(data, str):
