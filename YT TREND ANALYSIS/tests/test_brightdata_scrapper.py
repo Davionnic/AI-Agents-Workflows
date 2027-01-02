@@ -68,6 +68,19 @@ class BrightDataScrapperTests(unittest.TestCase):
         with mock.patch.object(bs.requests, "request", return_value=resp):
             self.assertEqual(bs._request("GET", "https://example.com", "k", 5, 1), {"ok": True})
 
+    def test_get_output_parses_ndjson_with_json_content_type_without_retrying(self):
+        ndjson = '{"id": 1}\n{"id": 2}\n'
+        resp = mock.Mock(status_code=200, ok=True, text=ndjson)
+        resp.headers = {"content-type": "application/json"}
+        resp.json.side_effect = bs.requests.exceptions.JSONDecodeError("Extra data", ndjson, 9)
+        with (
+            mock.patch.object(bs.requests, "request", return_value=resp) as req_mock,
+            mock.patch.object(bs.time, "sleep") as sleep_mock,
+        ):
+            self.assertEqual(bs.get_output("key", "snap-1"), [{"id": 1}, {"id": 2}])
+        self.assertEqual(req_mock.call_count, 1)
+        sleep_mock.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

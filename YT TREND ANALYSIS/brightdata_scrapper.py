@@ -53,7 +53,10 @@ def _request(method: str, url: str, api_key: str, timeout: int, retries: int, **
 
             content_type = (response.headers.get("content-type") or "").strip().lower()
             if content_type.startswith("application/json"):
-                return response.json()
+                try:
+                    return response.json()
+                except ValueError:
+                    return response.text
             return response.text
         except requests.RequestException as exc:
             last_error = exc
