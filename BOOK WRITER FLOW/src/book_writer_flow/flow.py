@@ -117,6 +117,11 @@ class BookFlow:
             outline = result.pydantic
         else:
             raise RuntimeError("The outline agent did not return structured output.")
+        outline.titles = [
+            t.strip() for t in outline.titles if isinstance(t, str) and t.strip()
+        ]
+        if not outline.titles:
+            raise RuntimeError("The outline agent returned no non-blank chapter titles.")
         outline.total_chapters = min(
             outline.total_chapters, len(outline.titles), self.state.max_chapters
         )

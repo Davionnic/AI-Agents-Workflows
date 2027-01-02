@@ -73,6 +73,29 @@ class BookFlowTests(unittest.TestCase):
             self.assertTrue(Path(out_path).is_file())
             self.assertIn("# Async", Path(out_path).read_text(encoding="utf-8"))
 
+    def test_outline_and_chapter_reject_blank_titles_and_content(self):
+        from pydantic import ValidationError
+
+        mod = _load_flow()
+        with self.assertRaises(ValidationError):
+            mod.Outline(total_chapters=2, titles=["  ", "\n"])
+        with self.assertRaises(ValidationError):
+            mod.Chapter(title=" ", content="body")
+        with self.assertRaises(ValidationError):
+            mod.Chapter(title="Intro", content="   ")
+
+        bf = object.__new__(mod.BookFlow)
+        bf.state = mod.BookState(topic="Testing", max_chapters=5)
+        fake_outline = mod.Outline.model_construct(
+            total_chapters=3, titles=["  ", "Real Chapter", ""]
+        )
+        fake_crew = mock.Mock()
+        fake_crew.kickoff.return_value = types.SimpleNamespace(pydantic=fake_outline)
+        with mock.patch.object(mod, "_outline_crew", return_value=fake_crew):
+            res = bf._generate_outline()
+        self.assertEqual(res.titles, ["Real Chapter"])
+        self.assertEqual(res.total_chapters, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
